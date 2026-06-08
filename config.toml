@@ -1,0 +1,16 @@
+[project]
+# Enable file upload
+enable_telemetry = false
+user_env = []
+
+[features]
+multi_modal = true     # enables file upload button
+
+[UI]
+name = "Hybrid RAG"
+description = "Dense + Sparse search with Qdrant"
+default_collapse_content = false
+hide_cot = false
+
+[meta]
+generated_by = "hybrid-rag"
