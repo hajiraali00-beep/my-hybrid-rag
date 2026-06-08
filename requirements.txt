@@ -18,6 +18,12 @@ python-docx>=1.1.0
 # Web search
 tavily-python>=0.3.0
 
+# Email (Resend — works on HF Spaces)
+resend>=0.7.0
+
+# Database (Supabase PostgreSQL)
+psycopg2-binary>=2.9.0
+
 # Utilities
 numpy>=1.26.0
 apscheduler

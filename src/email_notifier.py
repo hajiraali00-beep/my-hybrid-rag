@@ -1,20 +1,11 @@
 """
 Email Notifier
 --------------
-Sends meeting notifications to all office members via Gmail.
-
-Setup required (one time only):
-1. Go to https://myaccount.google.com/apppasswords
-2. Create an App Password for "Mail"
-3. Add to your .env file:
-      GMAIL_SENDER=your@gmail.com
-      GMAIL_APP_PASSWORD=xxxx xxxx xxxx xxxx
+Sends meeting notifications using Resend API (works on Hugging Face Spaces).
 """
 
-import smtplib
 import os
-from email.mime.text import MIMEText
-from email.mime.multipart import MIMEMultipart
+import resend
 from dotenv import load_dotenv
 from pathlib import Path
 
@@ -29,25 +20,23 @@ def send_meeting_notification(
     recipients: list,
 ) -> tuple[bool, str]:
     """
-    Send a meeting notification email to all recipients.
+    Send a meeting notification email to all recipients via Resend.
     Returns (success: bool, message: str)
     """
-    sender_email = os.getenv("GMAIL_SENDER")
-    app_password = os.getenv("GMAIL_APP_PASSWORD")
+    api_key = os.getenv("RESEND_API_KEY")
+    sender_email = os.getenv("RESEND_SENDER", "onboarding@resend.dev")
 
-    # Check credentials are set
-    if not sender_email or not app_password:
+    if not api_key:
         return False, (
-            "❌ Email not configured.\n"
-            "Please add to your .env file:\n"
-            "  GMAIL_SENDER=your@gmail.com\n"
-            "  GMAIL_APP_PASSWORD=your-app-password"
+            "❌ Resend API key not configured.\n"
+            "Please add RESEND_API_KEY to your .env file."
         )
 
     if not recipients:
-        return False, "❌ No office members configured. Add emails to OFFICE_MEMBERS in meeting_manager.py"
+        return False, "❌ No office members configured."
 
-    # Build email content
+    resend.api_key = api_key
+
     subject = f"📅 New Meeting: {title} on {date} at {time}"
     body = f"""
 Hello Team,
@@ -68,30 +57,17 @@ Hybrid RAG Assistant
     """.strip()
 
     try:
-        # Connect to Gmail
-        server = smtplib.SMTP("smtp.gmail.com", 587)
-        server.starttls()
-        server.login(sender_email, app_password)
-
-        # Send to each recipient
         sent_to = []
         for recipient in recipients:
-            msg = MIMEMultipart()
-            msg["From"] = sender_email
-            msg["To"] = recipient
-            msg["Subject"] = subject
-            msg.attach(MIMEText(body, "plain"))
-            server.sendmail(sender_email, recipient, msg.as_string())
+            resend.Emails.send({
+                "from": sender_email,
+                "to": recipient,
+                "subject": subject,
+                "text": body,
+            })
             sent_to.append(recipient)
 
-        server.quit()
         return True, f"✅ Notifications sent to {len(sent_to)} members: {', '.join(sent_to)}"
 
-    except smtplib.SMTPAuthenticationError:
-        return False, (
-            "❌ Gmail authentication failed.\n"
-            "Make sure you are using an App Password, not your Gmail password.\n"
-            "Get one at: https://myaccount.google.com/apppasswords"
-        )
     except Exception as e:
         return False, f"❌ Failed to send email: {str(e)}"
